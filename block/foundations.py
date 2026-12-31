@@ -13,12 +13,49 @@ TEST_BLOCK_DIMS = {
 
 TEST_NUM_BLOCKS = 4
 
-
-class Stud: 
+@dataclass
+class Position: 
     x: int
     y: int
     z: int
-    
+
+@dataclass
+class StudProperties:
+    occupied_above: bool = False
+    occupied_below: bool = False
+
+@dataclass
+class Stud: 
+    explored: bool = False
+    properties: StudProperties = StudProperties()
+
+class SpatialHashMap:
+    def __init__(self):
+        self.studs: dict[Position, Stud] = {}
+
+    def explore(self, pos: Position, **properties):
+
+        if pos not in self.studs:
+            self.studs[pos] = Stud(explored=True, properties=StudProperties(**properties))
+
+        else: 
+            self.studs[pos].explored = True
+            for key, value in properties.items():
+                setattr(self.studs[pos].properties, key, value)
+
+    def is_explored(self, pos: Position) -> bool:
+        return pos in self.studs and self.studs[pos].explored
+
+    def get_properties(self, pos: Position, key: str, default=None):
+        if pos in self.studs:
+            return getattr(self.studs[pos].properties, key, default)
+        else:
+            return default
+
+    def __contains__(self, pos: Position) -> bool:
+        return self.is_explored(pos)
+
+
 @dataclass(frozen=False)
 class Block: 
     width: int
@@ -35,12 +72,16 @@ class Block:
 
     
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class Placement: 
     block: Block
-    x: int
-    y: int
-    z: int 
+    position: Position
+
+    def __post_init__(self): 
+        self.x = self.position.x
+        self.y = self.position.y
+        self.z = self.position.z
+
 
     def overlaps(self, other: "Placement") -> bool: 
         a, b = self.block, other.block

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from foundations import Block, Placement
 import matplotlib.pyplot as plt
 
+
 class Construction:
     def __init__(self, placements: Sequence[Placement] = ()):
         self.placements = tuple(placements)
