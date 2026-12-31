@@ -20,3 +20,7 @@ Worked on the simplest problem: 2 blocks of dimension $H \times W$
 Partially finished working on a class to store blocks and placements. Logic in place to count all sorts of iterations, but not finished the connectivity logic (i.e ensuring each set of blocks is effectively connected in the lego fashion) this would require some sort of graph DS. 
 
 ### 30 Dec 2026
+
+Made builder and construction data classes. Trying to figure a way to optimize the search (naive search with 4 blocks took too long)
+
+### 31 Dec 2026
