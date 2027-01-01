@@ -22,9 +22,8 @@ class Position:
 
 @dataclass
 class Stud: 
-    explored: bool = field(default_factory=bool)
-    occupied_above: bool = False
-    occupied_below: bool = False
+    explored: bool = False
+    occupied: bool = False
 
 class SpatialHashMap:
     def __init__(self):

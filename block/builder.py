@@ -25,7 +25,7 @@ class Builder:
         self.construction = Construction()
         self.map = SpatialHashMap()
 
-        self.map.explore(Position(0,0,0), occupied_above = False, occupied_below = True)
+        self.map.explore(Position(0,0,0), occupied = False)
 
         # for sampling in O(1)
         self._available_list: list[Position] = []
@@ -67,7 +67,7 @@ class Builder:
 
         return list(self._available_list)
     
-    def pre_place_step(self, placement: Placement) -> bool: 
+    """ def pre_place_step(self, placement: Placement) -> bool: 
         # given a placement, we will update the free position stud properties
 
         block_height = placement.block.height
@@ -100,7 +100,7 @@ class Builder:
                             valid = True
 
 
-        return valid 
+        return valid  """
                 
     def post_place_step(self, placement: Placement): 
 
@@ -115,38 +115,40 @@ class Builder:
         for x in range(block_width):
             for y in range(block_length):
                 for z in range(block_height):
-                    oa_pos = Position(x + placement.position.x, 
+                    this_pos = Position(x + placement.position.x, 
                                     y + placement.position.y, 
                                     z + placement.position.z)
 
-                    ob_pos = Position(x + placement.position.x, 
+                    abov_pos = Position(x + placement.position.x, 
                                     y + placement.position.y, 
                                     z + placement.position.z + 1)
+                    
+                    belo_pos = Position(x + placement.position.x, 
+                                    y + placement.position.y, 
+                                    z + placement.position.z - 1)
 
-                    self.map.explore(oa_pos)
-                    self.map.explore(ob_pos)
+                    self.map.explore(this_pos)
+                    self.map.explore(abov_pos)
+                    self.map.explore(belo_pos)
+                    
 
-                    oa_stud = self.map.studs[oa_pos]
-                    ob_stud = self.map.studs[ob_pos]
+                    above_stud = self.map.studs[abov_pos]
+                    this_stud = self.map.studs[this_pos]
+                    belo_stud = self.map.studs[belo_pos]
 
-                    oa_stud.occupied_above = True
-                    ob_stud.occupied_below = True
 
-                    # we now check oa_stud and ob_stud 
-                    # if both its directions are occupied we need to delete it from 
-                    # the availability list
+                    this_stud.occupied = True
 
-                    if (oa_stud.occupied_below or oa_pos.z < 0): 
-                        # this means both above and below are gone or this was placed on the 'ground plane' 
-                        self.set_availability(oa_pos, False)
-                    else: 
-                        self.set_availability(oa_pos, True)
+                    # Now for availabilities: 
+                    # An occupied stud is not available, but if the stud is not occupied and either above and below are, then it is available
 
-                    if (ob_stud.occupied_above):
-                        # again
-                        self.set_availability(ob_pos, False)
-                    else: 
-                        self.set_availability(ob_pos, True)
+                    self.set_availability(this_pos, False)
+
+                    if (not above_stud.occupied):
+                        self.set_availability(abov_pos, True)
+                    if (not belo_stud.occupied and belo_pos.z >= 0):
+                        self.set_availability(belo_pos, True)
+
 
             
 
@@ -158,9 +160,10 @@ class Builder:
             placement = Placement(block, position)
 
 
-        valid = self.pre_place_step(placement)
-        if not valid:
-            raise ValueError("Invalid placement!")
+        #valid = self.pre_place_step(placement)
+        #if not valid:
+        #    raise ValueError("Invalid placement!")
+        
         self.construction.add(placement)
         self.post_place_step(placement)
 
@@ -169,13 +172,20 @@ class Builder:
 
         for i, block in enumerate(self.blocks): 
             print(f"Placing block no. {i}")
+            
             counter = 0
             sample_valid = False
+
+            block_width, block_length = block.width, block.length
             
             while not sample_valid and (counter < self.MAX_ITER):
                 counter += 1
-                rand_pos = self.sample_position()
-                print(rand_pos)
+                candidate_pos = self.sample_position()
+
+                # now we choose a random stud on the candidate block
+                rand_x, rand_y = random.randint(0, block_width), random.randint(0, block_length)
+                rand_pos = Position(candidate_pos.x - rand_x, candidate_pos.y - rand_y, candidate_pos.z)
+                
                 try: 
                     self.place_step(block, rand_pos)
                     sample_valid = True
