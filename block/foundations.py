@@ -1,6 +1,6 @@
 import numpy as np 
 import matplotlib.pyplot as plt
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from collections.abc import Iterator, Sequence
 import random
 import tqdm 
@@ -13,42 +13,40 @@ TEST_BLOCK_DIMS = {
 
 TEST_NUM_BLOCKS = 4
 
-@dataclass
+@dataclass(frozen=True)
 class Position: 
     x: int
     y: int
     z: int
 
-@dataclass
-class StudProperties:
-    occupied_above: bool = False
-    occupied_below: bool = False
 
 @dataclass
 class Stud: 
-    explored: bool = False
-    properties: StudProperties = StudProperties()
+    explored: bool = field(default_factory=bool)
+    occupied_above: bool = False
+    occupied_below: bool = False
 
 class SpatialHashMap:
     def __init__(self):
         self.studs: dict[Position, Stud] = {}
+        self.availability: dict[Position, bool] = {}
 
     def explore(self, pos: Position, **properties):
 
         if pos not in self.studs:
-            self.studs[pos] = Stud(explored=True, properties=StudProperties(**properties))
+            self.studs[pos] = Stud(explored=True, **properties)
 
         else: 
             self.studs[pos].explored = True
             for key, value in properties.items():
-                setattr(self.studs[pos].properties, key, value)
+                setattr(self.studs[pos], key, value)
 
     def is_explored(self, pos: Position) -> bool:
         return pos in self.studs and self.studs[pos].explored
 
     def get_properties(self, pos: Position, key: str, default=None):
         if pos in self.studs:
-            return getattr(self.studs[pos].properties, key, default)
+            return getattr(self.studs[pos], key, default)
         else:
             return default
 
@@ -60,7 +58,7 @@ class SpatialHashMap:
 class Block: 
     width: int
     length: int
-    height: int = 1
+    height: int 
 
     def __post_init__(self):
         if min(self.width, self.length, self.height) <= 0:
@@ -72,7 +70,7 @@ class Block:
 
     
 
-@dataclass(frozen=False)
+@dataclass
 class Placement: 
     block: Block
     position: Position

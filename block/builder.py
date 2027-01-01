@@ -1,7 +1,8 @@
         
-from block.foundations import Block, SpatialHashMap
-from block.foundations import Placement, Stud, Position, StudProperties
-from block.construction import Construction
+from foundations import Block, SpatialHashMap
+from foundations import Placement, Stud, Position
+from construction import Construction
+from foundations import TEST_BLOCK_DIMS, TEST_NUM_BLOCKS
 from collections.abc import Iterator
 import random
 
@@ -26,39 +27,128 @@ class Builder:
 
         self.map.explore(Position(0,0,0), occupied_above = False, occupied_below = True)
 
+        # for sampling in O(1)
+        self._available_list: list[Position] = []
+        self._pos_to_idx: dict[Position, int] = {}
 
+        self.MAX_ITER = 20
+
+        self.set_availability(pos=Position(0,0,0), is_available=True)
+
+    def set_availability(self, pos: Position, is_available: bool) -> None:
+        was_available = self.map.availability.get(pos, False)
+        self.map.availability[pos] = is_available
+
+        if is_available and not was_available:
+            # Add to the end of the list: O(1)
+            self._pos_to_idx[pos] = len(self._available_list)
+            self._available_list.append(pos)
+
+        elif not is_available and was_available:
+            # Swap with the last element and pop: O(1)
+            idx_to_remove = self._pos_to_idx.pop(pos)
+            last_pos = self._available_list.pop()
+            
+            if idx_to_remove < len(self._available_list):
+                self._available_list[idx_to_remove] = last_pos
+                self._pos_to_idx[last_pos] = idx_to_remove
+
+    def sample_position(self) -> Position:
+
+        if not self._available_list:
+            raise ValueError("No available positions to sample.")
+        return random.choice(self._available_list)
+
+    def sample_many_positions(self, k: int) -> list[Position]:
+
+        return random.sample(self._available_list, k)
+
+    def get_all_available_positions(self) -> list[Position]:
+
+        return list(self._available_list)
+    
     def pre_place_step(self, placement: Placement) -> bool: 
         # given a placement, we will update the free position stud properties
 
-        block_width, block_length = placement.block.width, placement.block.length
+        block_height = placement.block.height
+        block_length = placement.block.length
+        block_width = placement.block.width
 
         valid = False
         for x in range(block_width):
             for y in range(block_length):
-                exp_pos = Position(x + placement.position.x, 
-                                   y + placement.position.y, 
-                                   0 + placement.position.z)
-                exp_stud = self.map.studs[exp_pos]
+                for z in range(block_height):
+                    exp_pos = Position(x + placement.position.x, 
+                                    y + placement.position.y, 
+                                    z + placement.position.z)
+                    
+                    self.map.explore(exp_pos)
+                    exp_stud = self.map.studs[exp_pos]
 
-                OA = exp_stud.properties.occupied_above
-                OB = exp_stud.properties.occupied_below
+                    OA = exp_stud.occupied_above
+                    OB = exp_stud.occupied_below
 
-                if exp_stud.explored:
-                    # not all studs can be floating, at least one connection needs to existing
-                    # no stud can have OA and OB be true 
-                    if OA and OB: 
-                        valid = False
-                        return False
-                    if (not OA) and (not OB): 
-                        continue
-                    if (OA != OB): 
-                        valid = True
+                    if exp_stud.explored:
+                        # not all studs can be floating, at least one connection needs to existing
+                        # no stud can have OA and OB be true 
+                        if OA and OB: 
+                            valid = False
+                            return False
+                        if (not OA) and (not OB): 
+                            continue
+                        if (OA != OB): 
+                            valid = True
 
 
         return valid 
                 
-    def post_place_step(self): 
-        pass
+    def post_place_step(self, placement: Placement): 
+
+        # the block has been placed, we now have to update all the studs at that 
+        # z-level to have OA true
+        # all the studs above that z-level to have OB true
+
+        block_height = placement.block.height
+        block_length = placement.block.length
+        block_width = placement.block.width
+
+        for x in range(block_width):
+            for y in range(block_length):
+                for z in range(block_height):
+                    oa_pos = Position(x + placement.position.x, 
+                                    y + placement.position.y, 
+                                    z + placement.position.z)
+
+                    ob_pos = Position(x + placement.position.x, 
+                                    y + placement.position.y, 
+                                    z + placement.position.z + 1)
+
+                    self.map.explore(oa_pos)
+                    self.map.explore(ob_pos)
+
+                    oa_stud = self.map.studs[oa_pos]
+                    ob_stud = self.map.studs[ob_pos]
+
+                    oa_stud.occupied_above = True
+                    ob_stud.occupied_below = True
+
+                    # we now check oa_stud and ob_stud 
+                    # if both its directions are occupied we need to delete it from 
+                    # the availability list
+
+                    if (oa_stud.occupied_below or oa_pos.z < 0): 
+                        # this means both above and below are gone or this was placed on the 'ground plane' 
+                        self.set_availability(oa_pos, False)
+                    else: 
+                        self.set_availability(oa_pos, True)
+
+                    if (ob_stud.occupied_above):
+                        # again
+                        self.set_availability(ob_pos, False)
+                    else: 
+                        self.set_availability(ob_pos, True)
+
+            
 
     def place_step(self, block: Block, position: Position, base: bool = False):
         if base: 
@@ -68,12 +158,52 @@ class Builder:
             placement = Placement(block, position)
 
 
+        valid = self.pre_place_step(placement)
+        if not valid:
+            raise ValueError("Invalid placement!")
         self.construction.add(placement)
+        self.post_place_step(placement)
+
+        
+    def random_configuration(self): 
+
+        for i, block in enumerate(self.blocks): 
+            print(f"Placing block no. {i}")
+            counter = 0
+            sample_valid = False
+            
+            while not sample_valid and (counter < self.MAX_ITER):
+                counter += 1
+                rand_pos = self.sample_position()
+                print(rand_pos)
+                try: 
+                    self.place_step(block, rand_pos)
+                    sample_valid = True
+                except Exception as ex: 
+                    print(ex)
+                    print("Failed to place block, retrying!")
+
+            if not sample_valid: 
+                raise ValueError(f"Failed to place block in {self.MAX_ITER} iterations")
+
+        print("Completed!")
+        self.construction.complete()
+        self.construction.viz_construction()
 
     def all_configurations(self):
         pass
 
 
-"""
+if __name__ == "__main__":
 
-"""
+    tw = TEST_BLOCK_DIMS["width"]
+    tl = TEST_BLOCK_DIMS["length"]
+    th = TEST_BLOCK_DIMS["height"]
+
+    n = TEST_NUM_BLOCKS
+    test_block = Block(width=tw, length=tl, height=th)
+    list_blocks = [test_block] * n
+
+    test_builder = Builder(blocks=list_blocks)
+
+    test_builder.random_configuration()

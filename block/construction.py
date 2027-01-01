@@ -42,12 +42,13 @@ class Construction:
 
             for p in self.placements:
                 b = p.block
-                ax.bar3d(p.x, p.y, p.z, b.width, b.length, b.height, alpha=0.5)
+                ax.bar3d(p.x, p.y, p.z, b.width, b.length, b.height, alpha=0.75)
 
 
             ax.set_xlabel('X')
             ax.set_ylabel('Y')
             ax.set_zlabel('Z')
+            ax.set_aspect('equal')
             plt.title('Construction Visualization')
             plt.show()
         else: 
