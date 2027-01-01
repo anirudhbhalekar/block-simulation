@@ -2,10 +2,17 @@
 from foundations import Block, SpatialHashMap
 from foundations import Placement, Stud, Position
 from construction import Construction
-from foundations import TEST_BLOCK_DIMS, TEST_NUM_BLOCKS
 from collections.abc import Iterator
 import random
 
+
+TEST_BLOCK_DIMS = {
+    "width": 2,
+    "length": 4,
+    "height": 1
+}
+
+TEST_NUM_BLOCKS = 4
 
 """
 Builder class will be responsible for making the construction. 
@@ -176,6 +183,10 @@ class Builder:
             counter = 0
             sample_valid = False
 
+            rand_flip = random.randint(0,1)
+            if rand_flip == 1: 
+                block = Block(block.length, block.width, block.height)
+
             block_width, block_length = block.width, block.length
             
             while not sample_valid and (counter < self.MAX_ITER):
@@ -183,15 +194,15 @@ class Builder:
                 candidate_pos = self.sample_position()
 
                 # now we choose a random stud on the candidate block
-                rand_x, rand_y = random.randint(0, block_width), random.randint(0, block_length)
+                rand_x, rand_y = random.randint(0, block_width - 1), random.randint(0, block_length-1)
                 rand_pos = Position(candidate_pos.x - rand_x, candidate_pos.y - rand_y, candidate_pos.z)
+
                 
                 try: 
                     self.place_step(block, rand_pos)
                     sample_valid = True
                 except Exception as ex: 
-                    print(ex)
-                    print("Failed to place block, retrying!")
+                    continue
 
             if not sample_valid: 
                 raise ValueError(f"Failed to place block in {self.MAX_ITER} iterations")

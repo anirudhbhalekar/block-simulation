@@ -24,3 +24,33 @@ Partially finished working on a class to store blocks and placements. Logic in p
 Made builder and construction data classes. Trying to figure a way to optimize the search (naive search with 4 blocks took too long)
 
 ### 31 Dec 2026
+
+Notes for later: 
+
+We have to form a DS where we can 'inquire' a coordinate (x,y,z) and it will give us 
+info about whether that stud is free (and on an active block) and what are the dimensions of the block that can 
+be placed on that stud (ahead, to the right, and above). 
+
+So we want a spatial hashmap? so we have O(1) access to a stud and its properties.
+
+### 1 Jan 2027 
+
+Made the necessary methods for a 'random configuration' sample (Builder class) but this is not truly random yet: 
+
+- Need to say that adoining spaces are also 'available'. Ie (0,0) on the block can be floating if another part of the block is attached. 
+- For simplicity maybe I will remove the block list and replace it with a block template and num block variable? 
+
+### 1 Jan 2027 
+
+Instead I just added a random anchor on the block to be placed, this allows more varied generation. I think this part is done.
+Stability calculation for a construction is next. I also need to find a good way to do the searching. In my head I imagine a tree data structure, where we explore out from 1, 2, 3 blocks so on. Let's assume all the blocks are the same or there is an inherent order to the blocks list. 
+
+For one block, there is one option. The second block then gets all the options that connect it to the HxW studs on the first (the formula in the notebook). For each one of these configurations, the third block can attempt to land on all the available studs on any of its own studs. We keep track of all available studs, but if we count each connection to the candidate block studs we risk repeat counting. Need to figure a way to circumvent this cleanly. 
+
+Then so on and so forth. Essentially, we want to come with a method that takes a given construction, and a candidate block, and finds the number of ways that block can attach to that structure (not dipping below the ground plane). Then after this method is done, we need a tree structure we can traverse through to count up further. Could parallelize computation here to save on speed. I know the real number for 4 2x4 blocks is somewhere in the 100,000s so it wouldnt be terrible to compute sequentially but I would like to make this work for general dimensions and any number of. 
+
+Some interesting questions for later: 
+
+- Generate random stable/unstable structures. How would you do this, for an unstable structure an additional block could render it stable. So it is not neccessary that the partial structure is stable. This seems like a DP problem
+
+- Is there ever a situation where you can have an N block stable structure and there is *no way* to add an N+1th block which will not make it unstable? 

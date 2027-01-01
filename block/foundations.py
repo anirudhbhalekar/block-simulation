@@ -5,13 +5,6 @@ from collections.abc import Iterator, Sequence
 import random
 import tqdm 
 
-TEST_BLOCK_DIMS = {
-    "width": 2,
-    "length": 4,
-    "height": 1
-}
-
-TEST_NUM_BLOCKS = 4
 
 @dataclass(frozen=True)
 class Position: 
@@ -53,7 +46,7 @@ class SpatialHashMap:
         return self.is_explored(pos)
 
 
-@dataclass(frozen=False)
+@dataclass(frozen=True)
 class Block: 
     width: int
     length: int
@@ -62,11 +55,6 @@ class Block:
     def __post_init__(self):
         if min(self.width, self.length, self.height) <= 0:
             raise ValueError("Block dimensions must be positive")
-
-
-    def rot90(self): 
-        self.length, self.width = self.width, self.length
-
     
 
 @dataclass

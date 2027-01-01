@@ -42,7 +42,7 @@ class Construction:
 
             for p in self.placements:
                 b = p.block
-                ax.bar3d(p.x, p.y, p.z, b.width, b.length, b.height, alpha=0.75)
+                ax.bar3d(p.x, p.y, p.z, b.width, b.length, b.height, alpha=1)
 
 
             ax.set_xlabel('X')
@@ -53,3 +53,11 @@ class Construction:
             plt.show()
         else: 
             print("Construction is not complete yet. Cannot visualize.")
+
+
+    def stable_calculation(self): 
+
+        if (not self.is_complete):
+            raise ValueError("Construction is not complete yet")
+
+        
