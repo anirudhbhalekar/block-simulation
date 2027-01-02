@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
-from foundations import Block, Placement, Coordinate
+from .foundations import Block, Placement, Coordinate
 import pyvista as pv
 import random
 import numpy as np

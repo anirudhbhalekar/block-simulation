@@ -1,7 +1,6 @@
-        
-from foundations import Block, SpatialHashMap
-from foundations import Placement, Stud, Position
-from construction import Construction
+from .foundations import Block, SpatialHashMap
+from .foundations import Placement, Stud, Position
+from .construction import Construction
 from collections.abc import Iterator
 import random
 
@@ -12,7 +11,7 @@ TEST_BLOCK_DIMS = {
     "height": 1
 }
 
-TEST_NUM_BLOCKS = 15
+TEST_NUM_BLOCKS = 4
 
 """
 Builder class will be responsible for making the construction. 
@@ -27,7 +26,7 @@ For each placed block, we liberate some available
 """
 
 class Builder: 
-    def __init__(self, blocks: list[Block] = []):
+    def __init__(self, blocks: list[Block] = [], ground_plane: bool = True):
         self.blocks = blocks
         self.construction = Construction()
         self.map = SpatialHashMap()
@@ -39,8 +38,25 @@ class Builder:
         self._pos_to_idx: dict[Position, int] = {}
 
         self.MAX_ITER = 20
+        self.ground_plane = ground_plane
 
         self.set_availability(pos=Position(0,0,0), is_available=True)
+
+    def set_max_iter(self, n: int): 
+        self.MAX_ITER = n
+        
+    def reset(self): 
+        self.construction = Construction()
+        self.map = SpatialHashMap()
+
+        self.map.explore(Position(0,0,0), occupied = False)
+
+        # for sampling in O(1)
+        self._available_list: list[Position] = []
+        self._pos_to_idx: dict[Position, int] = {}
+
+        self.set_availability(pos=Position(0,0,0), is_available=True)
+        
 
     def set_availability(self, pos: Position, is_available: bool) -> None:
         was_available = self.map.availability.get(pos, False)
@@ -119,8 +135,13 @@ class Builder:
 
                     if (not above_stud.occupied):
                         self.set_availability(abov_pos, True)
-                    if (not belo_stud.occupied and belo_pos.z >= 0):
-                        self.set_availability(belo_pos, True)
+                    if (not belo_stud.occupied):
+                        # Ground plane will reject less than 0 options
+                        if (self.ground_plane and belo_pos.z < 0):
+                            self.set_availability(belo_pos, False)
+                        else: 
+                            self.set_availability(belo_pos, True)                        
+                        
 
 
             
@@ -141,11 +162,10 @@ class Builder:
         self.post_place_step(placement)
 
         
-    def random_configuration(self): 
-
-        for i, block in enumerate(self.blocks): 
-            print(f"Placing block no. {i}")
-            
+    def random_configuration(self, viz = False): 
+        # reset
+        self.reset() 
+        for i, block in enumerate(self.blocks):             
             counter = 0
             sample_valid = False
 
@@ -162,7 +182,6 @@ class Builder:
                 # now we choose a random stud on the candidate block
                 rand_x, rand_y = random.randint(0, block_width - 1), random.randint(0, block_length-1)
                 rand_pos = Position(candidate_pos.x - rand_x, candidate_pos.y - rand_y, candidate_pos.z)
-
                 
                 try: 
                     self.place_step(block, rand_pos)
@@ -173,24 +192,11 @@ class Builder:
             if not sample_valid: 
                 raise ValueError(f"Failed to place block in {self.MAX_ITER} iterations")
 
-        print("Completed!")
         self.construction.complete()
-        self.construction.viz_construction(block_opacity=0.4)
+        if viz:
+            self.construction.viz_construction(block_opacity=0.4)
 
     def all_configurations(self):
         pass
 
 
-if __name__ == "__main__":
-
-    tw = TEST_BLOCK_DIMS["width"]
-    tl = TEST_BLOCK_DIMS["length"]
-    th = TEST_BLOCK_DIMS["height"]
-
-    n = TEST_NUM_BLOCKS
-    test_block = Block(width=tw, length=tl, height=th)
-    list_blocks = [test_block] * n
-
-    test_builder = Builder(blocks=list_blocks)
-
-    test_builder.random_configuration()

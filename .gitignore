@@ -1,4 +1,4 @@
-
+*.egg-info/
 /block/__pycache__
-*pyc
+*.pyc
 .vscode
