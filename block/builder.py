@@ -12,7 +12,7 @@ TEST_BLOCK_DIMS = {
     "height": 1
 }
 
-TEST_NUM_BLOCKS = 4
+TEST_NUM_BLOCKS = 15
 
 """
 Builder class will be responsible for making the construction. 
@@ -73,41 +73,7 @@ class Builder:
     def get_all_available_positions(self) -> list[Position]:
 
         return list(self._available_list)
-    
-    """ def pre_place_step(self, placement: Placement) -> bool: 
-        # given a placement, we will update the free position stud properties
 
-        block_height = placement.block.height
-        block_length = placement.block.length
-        block_width = placement.block.width
-
-        valid = False
-        for x in range(block_width):
-            for y in range(block_length):
-                for z in range(block_height):
-                    exp_pos = Position(x + placement.position.x, 
-                                    y + placement.position.y, 
-                                    z + placement.position.z)
-                    
-                    self.map.explore(exp_pos)
-                    exp_stud = self.map.studs[exp_pos]
-
-                    OA = exp_stud.occupied_above
-                    OB = exp_stud.occupied_below
-
-                    if exp_stud.explored:
-                        # not all studs can be floating, at least one connection needs to existing
-                        # no stud can have OA and OB be true 
-                        if OA and OB: 
-                            valid = False
-                            return False
-                        if (not OA) and (not OB): 
-                            continue
-                        if (OA != OB): 
-                            valid = True
-
-
-        return valid  """
                 
     def post_place_step(self, placement: Placement): 
 
@@ -209,7 +175,7 @@ class Builder:
 
         print("Completed!")
         self.construction.complete()
-        self.construction.viz_construction()
+        self.construction.viz_construction(block_opacity=0.4)
 
     def all_configurations(self):
         pass

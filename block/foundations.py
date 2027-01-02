@@ -13,6 +13,20 @@ class Position:
     z: int
 
 
+@dataclass(frozen=True)
+class Coordinate: 
+    x: float
+    y: float
+    z: float
+
+@dataclass(frozen=True)
+class BoundingBox:
+    c1: Coordinate
+    c2: Coordinate
+    c3: Coordinate
+    c4: Coordinate
+
+
 @dataclass
 class Stud: 
     explored: bool = False

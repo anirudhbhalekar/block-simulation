@@ -49,8 +49,30 @@ For one block, there is one option. The second block then gets all the options t
 
 Then so on and so forth. Essentially, we want to come with a method that takes a given construction, and a candidate block, and finds the number of ways that block can attach to that structure (not dipping below the ground plane). Then after this method is done, we need a tree structure we can traverse through to count up further. Could parallelize computation here to save on speed. I know the real number for 4 2x4 blocks is somewhere in the 100,000s so it wouldnt be terrible to compute sequentially but I would like to make this work for general dimensions and any number of. 
 
-Some interesting questions for later: 
+Also want to make a nicer way to visualise all of this. 
+
+To find the ratio of stable v unstable constructions, I imagine MC will suffice here. For a few amount of blocks the answer could be confirmed but for something like 20 identical blocks I imagine there are quadrillions upon quadrillions of configurations. So MC could be a good way to explore a few properties: 
+
+- Stable: Unstable ratio
+- Average bounding box volume of a construction with specified blocks/dimensions
+
+Also, some interesting questions for later: 
 
 - Generate random stable/unstable structures. How would you do this, for an unstable structure an additional block could render it stable. So it is not neccessary that the partial structure is stable. This seems like a DP problem
 
 - Is there ever a situation where you can have an N block stable structure and there is *no way* to add an N+1th block which will not make it unstable? 
+
+
+### 2 Jan 2027 
+
+Maybe we should not add a 'ground' plane as this is a bias that helps the number of stable constructions. If we just construct freely and calculate moments from the lowest level. Then again this could be unrealistic randomness? Maybe we should allow switching between the two modes. 
+
+Now viz using pyvista, with one LEGO-style stud at the center of each unit grid cell. Could animate how to build such a construction (noting interferences, so each block should fly in such that it doesnt phase through existing blocks).
+For stability, the vertical projection of the center of mass must fall inside the convex hull of the lowest blocks' ground-contact footprints; a bounding rectangle can incorrectly include unsupported areas.
+TODO: 
+
+- Stability calc (moment calculator in ZX and ZY plane)
+- Searcher class (build a tree to explore each config for N blocks)
+- Animate construction
+
+Another key observation: we assume infinite sticking force, in reality a moment high enough can rip a block or sub-structure out of its studs. How could we calculate this? And should this be part of the stability calc. In this way there is a spectrum of stable constructions - one one end, zero sticking power (frictionless blocks placed on each other, so each block has to balance on the one its placed and none can be attached below another), and another has infinite sticking power (which if we assume there is a ground plane with studs that means each structure is stable so long as its connected.). So far I was assuming the blocks connect with infinite sticking power to each other, but the ground plane is a frictionless surface
